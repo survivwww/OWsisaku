@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101a16">
+<title>OWsisaku — Wilderness Prototype</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a16;touch-action:none;user-select:none;-webkit-user-select:none}
+#renderCanvas{width:100%;height:100%;display:block;touch-action:none;outline:none}
+#hud{position:fixed;inset:0;pointer-events:none;color:#fff;text-shadow:0 2px 5px #000;z-index:2}
+#topline{position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;font-size:12px;letter-spacing:.08em}
+.pill{padding:7px 10px;border:1px solid #ffffff40;border-radius:20px;background:#07110c66;backdrop-filter:blur(8px)}
+#crosshair{position:absolute;left:50%;top:50%;width:12px;height:12px;transform:translate(-50%,-50%);opacity:.85}
+#crosshair:before,#crosshair:after{content:"";position:absolute;background:#fff;border-radius:2px}
+#crosshair:before{width:1px;height:12px;left:5.5px}
+#crosshair:after{height:1px;width:12px;top:5.5px}
+#hint{position:absolute;left:50%;top:calc(50% + 22px);transform:translateX(-50%);font-size:11px;color:#ffffffb8;white-space:nowrap}
+#controls{position:absolute;inset:0;display:none;pointer-events:none}
+#stickZone{position:absolute;left:20px;bottom:calc(env(safe-area-inset-bottom) + 25px);width:138px;height:138px;pointer-events:auto;touch-action:none}
+#stickBase{position:absolute;inset:0;border-radius:50%;background:#07110c55;border:1px solid #ffffff50;backdrop-filter:blur(5px)}
+#stickKnob{position:absolute;left:50%;top:50%;width:54px;height:54px;transform:translate(-50%,-50%);border-radius:50%;background:#ffffff35;border:1px solid #ffffffa0;box-shadow:0 3px 14px #0005}
+#lookZone{position:absolute;right:0;top:18%;width:55%;height:62%;pointer-events:auto;touch-action:none}
+#jump{position:absolute;right:24px;bottom:calc(env(safe-area-inset-bottom) + 34px);width:70px;height:70px;border-radius:50%;border:1px solid #ffffff90;background:#14231dcc;color:white;font-size:13px;font-weight:700;pointer-events:auto;touch-action:none}
+#jump:active{background:#668b64dd}
+#footer{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 12px);left:50%;transform:translateX(-50%);font-size:10px;color:#ffffff9c;white-space:nowrap}
+#start{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#08130c88,#08130ccc);z-index:5;padding:24px}
+#panel{width:min(440px,100%);padding:26px;border:1px solid #ffffff38;border-radius:22px;background:#101b16eF;box-shadow:0 20px 80px #0009;text-align:center}
+#panel h1{font-size:24px;letter-spacing:.08em;margin:0 0 8px}
+#panel p{color:#c4d0c5;font-size:13px;line-height:1.7;margin:10px 0 20px}
+#play{border:0;border-radius:999px;padding:13px 30px;background:#b6d2a0;color:#142015;font-size:15px;font-weight:800}
+#small{font-size:11px;color:#9ba99d;margin-top:14px}
+@media(pointer:coarse){#controls{display:block}#hint{display:none}#footer{display:none}}
+</style>
+</head>
+<body>
+<canvas id="renderCanvas" aria-label="一人称サバイバルゲーム"></canvas>
+<div id="hud">
+  <div id="topline"><span class="pill">OWSISAKU / WILDERNESS</span><span class="pill" id="fps">-- FPS</span></div>
+  <div id="crosshair"></div><div id="hint">WASD 移動 · マウス 視点 · Space ジャンプ · Esc ポインター解除</div>
+  <div id="controls"><div id="stickZone"><div id="stickBase"></div><div id="stickKnob"></div></div><div id="lookZone"></div><button id="jump">JUMP</button></div>
+  <div id="footer">FOREST REGION · PROTOTYPE 01</div>
+</div>
+<div id="start"><div id="panel"><h1>WILDERNESS</h1><p>静かな森林地帯を歩く、一人称サバイバルの最初の試作です。<br>地形・森林・湖・太陽光を確認できます。</p><button id="play">探索を開始</button><div id="small">PC：WASD / マウス / Space　スマホ：左スティック / 右側スワイプ / JUMP</div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js"></script>
+<script>
+(() => {
+'use strict';
+const canvas=document.getElementById('renderCanvas');
+const fpsEl=document.getElementById('fps');
+const start=document.getElementById('start');
+const play=document.getElementById('play');
+const isTouch=matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
+const engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:!isTouch,powerPreference:'high-performance'},false);
+engine.setHardwareScalingLevel(isTouch?1.35:1);
+const scene=new BABYLON.Scene(engine);
+scene.clearColor=new BABYLON.Color4(.66,.78,.86,1);
+scene.collisionsEnabled=true;
+scene.gravity=new BABYLON.Vector3(0,-22,0);
+scene.skipPointerMovePicking=true;
+
+const camera=new BABYLON.UniversalCamera('playerCamera',new BABYLON.Vector3(0,5,0),scene);
+camera.minZ=.08;camera.fov=1.05;camera.inertia=.72;camera.angularSensibility=2600;
+camera.checkCollisions=true;camera.applyGravity=true;camera.ellipsoid=new BABYLON.Vector3(.42,.9,.42);
+camera.speed=0;camera.keysUp=[87,38];camera.keysDown=[83,40];camera.keysLeft=[65,37];camera.keysRight=[68,39];
+scene.activeCamera=camera;
+
+const sun=new BABYLON.DirectionalLight('sun',new BABYLON.Vector3(-.45,-1,.28),scene);
+sun.position=new BABYLON.Vector3(80,120,-60);sun.intensity=1.35;
+sun.diffuse=new BABYLON.Color3(1,.91,.76);
+const hemi=new BABYLON.HemisphericLight('skyFill',new BABYLON.Vector3(0,1,0),scene);
+hemi.intensity=.62;hemi.diffuse=new BABYLON.Color3(.77,.86,1);hemi.groundColor=new BABYLON.Color3(.25,.29,.22);
+
+const shadow=new BABYLON.ShadowGenerator(isTouch?1024:2048,sun);
+shadow.useBlurExponentialShadowMap=true;shadow.blurKernel=16;shadow.bias=.0005;shadow.normalBias=.025;
+shadow.setDarkness(.28);
+
+const groundMat=new BABYLON.StandardMaterial('earth',scene);
+groundMat.diffuseColor=new BABYLON.Color3(.29,.34,.23);
+groundMat.specularColor=new BABYLON.Color3(.04,.04,.04);
+const terrainSize=900, subdivisions=150;
+const ground=BABYLON.MeshBuilder.CreateGround('terrain',{width:terrainSize,height:terrainSize,subdivisions,updatable:true},scene);
+const pos=ground.getVerticesData(BABYLON.VertexBuffer.PositionKind);
+function heightAt(x,z){
+  const hills= Math.sin(x*.012)*2.7 + Math.cos(z*.010)*3.1 + Math.sin((x+z)*.018)*1.25;
+  const ridge=Math.max(0,Math.sin((x*.7-z)*.004))*2.2;
+  const lakeBasin=Math.max(0,1-Math.sqrt((x-28)**2+(z-18)**2)/46);
+  return hills+ridge-lakeBasin*3.8;
+}
+for(let i=0;i<pos.length;i+=3){pos[i+1]=heightAt(pos[i],pos[i+2]);}
+ground.updateVerticesData(BABYLON.VertexBuffer.PositionKind,pos);
+const indices=ground.getIndices();
+const normals=[];BABYLON.VertexData.ComputeNormals(pos,indices,normals);
+ground.setVerticesData(BABYLON.VertexBuffer.NormalKind,normals);
+ground.material=groundMat;ground.checkCollisions=true;ground.receiveShadows=true;
+
+const waterMat=new BABYLON.StandardMaterial('lakeWater',scene);
+waterMat.diffuseColor=new BABYLON.Color3(.12,.32,.39);waterMat.emissiveColor=new BABYLON.Color3(.025,.075,.09);
+waterMat.alpha=.82;waterMat.specularColor=new BABYLON.Color3(.8,.9,1);waterMat.specularPower=96;
+const lake=BABYLON.MeshBuilder.CreateCylinder('lake',{diameter:65,height:.22,tessellation:96},scene);
+lake.position.set(28,heightAt(28,18)-1.8,18);lake.scaling.z=.78;lake.material=waterMat;lake.receiveShadows=true;
+
+const trunkMat=new BABYLON.StandardMaterial('bark',scene);trunkMat.diffuseColor=new BABYLON.Color3(.19,.13,.085);
+const leafMats=[];
+for(const c of [[.13,.25,.13],[.18,.31,.16],[.22,.34,.19],[.12,.22,.18]]){
+ const m=new BABYLON.StandardMaterial('foliage'+leafMats.length,scene);m.diffuseColor=new BABYLON.Color3(...c);m.specularColor=new BABYLON.Color3(.025,.03,.02);leafMats.push(m);
+}
+const rockMat=new BABYLON.StandardMaterial('rock',scene);rockMat.diffuseColor=new BABYLON.Color3(.34,.36,.34);
+const trunkSource=BABYLON.MeshBuilder.CreateCylinder('trunkSource',{height:1,diameterTop:.16,diameterBottom:.34,tessellation:7},scene);
+trunkSource.material=trunkMat;trunkSource.isVisible=false;
+const crownSource=BABYLON.MeshBuilder.CreateSphere('crownSource',{diameter:1,segments:5},scene);
+crownSource.isVisible=false;
+const rockSource=BABYLON.MeshBuilder.CreatePolyhedron('rockSource',{type:1,size:1},scene);rockSource.material=rockMat;rockSource.isVisible=false;
+const rand=(n)=>{let x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+const treeCount=isTouch?260:520;
+for(let i=0;i<treeCount;i++){
+ let x=(rand(i+1)-.5)*760,z=(rand(i+1001)-.5)*760;
+ if(Math.hypot(x-28,z-18)<48)continue;
+ const y=heightAt(x,z);
+ const h=4.8+rand(i+201)*5.5;
+ const trunk=trunkSource.createInstance('trunk'+i);
+ trunk.position.set(x,y+h*.34,z);trunk.scaling.set(.75+rand(i+301)*.5,h,.75+rand(i+401)*.5);
+ const crown=crownSource.createInstance('crown'+i);
+ crown.position.set(x,y+h*.78,z);const r=2.3+rand(i+501)*2.3;
+ crown.scaling.set(r*(.85+rand(i+601)*.25),r*1.25,r);
+ crown.material=leafMats[Math.floor(rand(i+701)*leafMats.length)];
+ shadow.addShadowCaster(trunk);shadow.addShadowCaster(crown);
+}
+const rockCount=isTouch?50:100;
+for(let i=0;i<rockCount;i++){
+ const x=(rand(i+2200)-.5)*700,z=(rand(i+3300)-.5)*700;
+ if(Math.hypot(x-28,z-18)<42)continue;
+ const r=.7+rand(i+4400)*2.2;
+ const rock=rockSource.createInstance('rock'+i);
+ rock.position.set(x,heightAt(x,z)+r*.25,z);
+ rock.scaling.set(r*(.8+rand(i+5500)),r*.55,r*(.7+rand(i+6600)));
+ rock.rotation.set(rand(i+7700),rand(i+8800)*Math.PI,rand(i+9900));
+ shadow.addShadowCaster(rock);
+}
+
+const sky=BABYLON.MeshBuilder.CreateSphere('sky',{diameter:1800,segments:16},scene);
+const skyMat=new BABYLON.StandardMaterial('skyMat',scene);skyMat.backFaceCulling=false;
+skyMat.emissiveColor=new BABYLON.Color3(.42,.58,.72);skyMat.disableLighting=true;sky.material=skyMat;sky.isPickable=false;
+const sunDisc=BABYLON.MeshBuilder.CreateSphere('sunDisc',{diameter:15,segments:16},scene);
+const sunMat=new BABYLON.StandardMaterial('sunMat',scene);sunMat.emissiveColor=new BABYLON.Color3(1,.82,.56);sunMat.disableLighting=true;sunDisc.material=sunMat;
+sunDisc.position.set(-220,180,140);sunDisc.isPickable=false;
+
+const player={vy:0,onGround:false};
+camera.position.set(0,heightAt(0,0)+2.2,0);
+camera.rotation.set(0,0,0);
+camera.speed=0;
+const keys={};
+window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();jump();}});
+window.addEventListener('keyup',e=>keys[e.code]=false);
+function jump(){if(player.onGround){player.vy=8.8;player.onGround=false;}}
+let mobileMove={x:0,y:0};
+const stickZone=document.getElementById('stickZone'),knob=document.getElementById('stickKnob');
+let stickId=null,stickCenter=null;
+stickZone.addEventListener('pointerdown',e=>{stickId=e.pointerId;stickZone.setPointerCapture(stickId);const r=stickZone.getBoundingClientRect();stickCenter={x:r.left+r.width/2,y:r.top+r.height/2};updateStick(e);});
+stickZone.addEventListener('pointermove',e=>{if(e.pointerId===stickId)updateStick(e);});
+function updateStick(e){const dx=e.clientX-stickCenter.x,dy=e.clientY-stickCenter.y,len=Math.hypot(dx,dy),max=48,k=Math.min(1,max/(len||1));mobileMove={x:dx*k/max,y:dy*k/max};knob.style.left=`calc(50% + ${dx*k}px)`;knob.style.top=`calc(50% + ${dy*k}px)`;}
+function releaseStick(e){if(e.pointerId===stickId){stickId=null;mobileMove={x:0,y:0};knob.style.left='50%';knob.style.top='50%';}}
+stickZone.addEventListener('pointerup',releaseStick);stickZone.addEventListener('pointercancel',releaseStick);
+const lookZone=document.getElementById('lookZone');let lookId=null,lastLook=null;
+lookZone.addEventListener('pointerdown',e=>{lookId=e.pointerId;lastLook={x:e.clientX,y:e.clientY};lookZone.setPointerCapture(lookId);});
+lookZone.addEventListener('pointermove',e=>{if(e.pointerId!==lookId)return;const dx=e.clientX-lastLook.x,dy=e.clientY-lastLook.y;lastLook={x:e.clientX,y:e.clientY};camera.rotation.y+=dx*.0042;camera.rotation.x=Math.max(-1.35,Math.min(1.35,camera.rotation.x+dy*.0035));});
+function releaseLook(e){if(e.pointerId===lookId)lookId=null;}
+lookZone.addEventListener('pointerup',releaseLook);lookZone.addEventListener('pointercancel',releaseLook);
+document.getElementById('jump').addEventListener('pointerdown',e=>{e.preventDefault();jump();});
+if(!isTouch){canvas.addEventListener('click',()=>{if(start.style.display==='none')canvas.requestPointerLock?.();});document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas){camera.rotation.y+=e.movementX*.0022;camera.rotation.x=Math.max(-1.35,Math.min(1.35,camera.rotation.x+e.movementY*.0022));}});}
+play.addEventListener('click',()=>{start.style.display='none';if(!isTouch)canvas.requestPointerLock?.();});
+function groundY(x,z){return heightAt(x,z)+1.85;}
+let frame=0,lastFps=performance.now(),fpsFrames=0;
+engine.runRenderLoop(()=>{
+ const dt=Math.min(engine.getDeltaTime()/1000,.04);
+ frame++;fpsFrames++;
+ if(performance.now()-lastFps>500){fpsEl.textContent=Math.round(fpsFrames*1000/(performance.now()-lastFps))+' FPS';fpsFrames=0;lastFps=performance.now();}
+ if(start.style.display==='none'){
+  let forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-mobileMove.y;
+  let strafe=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+mobileMove.x;
+  const mag=Math.hypot(forward,strafe);if(mag>1){forward/=mag;strafe/=mag;}
+  const speed=keys.ShiftLeft?9:5.3;
+  const yaw=camera.rotation.y;
+  const dx=(Math.sin(yaw)*forward+Math.cos(yaw)*strafe)*speed*dt;
+  const dz=(Math.cos(yaw)*forward-Math.sin(yaw)*strafe)*speed*dt;
+  const nextX=camera.position.x+dx,nextZ=camera.position.z+dz;
+  if(Math.abs(nextX)<430&&Math.abs(nextZ)<430){camera.position.x=nextX;camera.position.z=nextZ;}
+  player.vy-=22*dt;
+  camera.position.y+=player.vy*dt;
+  const floor=groundY(camera.position.x,camera.position.z);
+  if(camera.position.y<=floor){camera.position.y=floor;player.vy=0;player.onGround=true;}else player.onGround=false;
+  camera.position.y=Math.min(camera.position.y,130);
+  sky.position.copyFrom(camera.position);
+  sunDisc.position.copyFrom(camera.position.add(new BABYLON.Vector3(-220,180,140)));
+  lake.position.y=heightAt(28,18)-1.8+Math.sin(performance.now()*.0007)*.035;
+ }
+ scene.render();
+});
+window.addEventListener('resize',()=>engine.resize());
+})();
+</script>
+</body>
+</html>
