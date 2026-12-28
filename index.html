@@ -3,203 +3,140 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#101a16">
-<title>OWsisaku — Wilderness Prototype</title>
+<meta name="theme-color" content="#101b18">
+<title>WILDLANDS — Survival</title>
 <style>
-:root{color-scheme:dark;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a16;touch-action:none;user-select:none;-webkit-user-select:none}
-#renderCanvas{width:100%;height:100%;display:block;touch-action:none;outline:none}
-#hud{position:fixed;inset:0;pointer-events:none;color:#fff;text-shadow:0 2px 5px #000;z-index:2}
-#topline{position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;font-size:12px;letter-spacing:.08em}
-.pill{padding:7px 10px;border:1px solid #ffffff40;border-radius:20px;background:#07110c66;backdrop-filter:blur(8px)}
-#crosshair{position:absolute;left:50%;top:50%;width:12px;height:12px;transform:translate(-50%,-50%);opacity:.85}
-#crosshair:before,#crosshair:after{content:"";position:absolute;background:#fff;border-radius:2px}
-#crosshair:before{width:1px;height:12px;left:5.5px}
-#crosshair:after{height:1px;width:12px;top:5.5px}
-#hint{position:absolute;left:50%;top:calc(50% + 22px);transform:translateX(-50%);font-size:11px;color:#ffffffb8;white-space:nowrap}
-#controls{position:absolute;inset:0;display:none;pointer-events:none}
-#stickZone{position:absolute;left:20px;bottom:calc(env(safe-area-inset-bottom) + 25px);width:138px;height:138px;pointer-events:auto;touch-action:none}
-#stickBase{position:absolute;inset:0;border-radius:50%;background:#07110c55;border:1px solid #ffffff50;backdrop-filter:blur(5px)}
-#stickKnob{position:absolute;left:50%;top:50%;width:54px;height:54px;transform:translate(-50%,-50%);border-radius:50%;background:#ffffff35;border:1px solid #ffffffa0;box-shadow:0 3px 14px #0005}
-#lookZone{position:absolute;right:0;top:18%;width:55%;height:62%;pointer-events:auto;touch-action:none}
-#jump{position:absolute;right:24px;bottom:calc(env(safe-area-inset-bottom) + 34px);width:70px;height:70px;border-radius:50%;border:1px solid #ffffff90;background:#14231dcc;color:white;font-size:13px;font-weight:700;pointer-events:auto;touch-action:none}
-#jump:active{background:#668b64dd}
-#footer{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 12px);left:50%;transform:translateX(-50%);font-size:10px;color:#ffffff9c;white-space:nowrap}
-#start{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#08130c88,#08130ccc);z-index:5;padding:24px}
-#panel{width:min(440px,100%);padding:26px;border:1px solid #ffffff38;border-radius:22px;background:#101b16eF;box-shadow:0 20px 80px #0009;text-align:center}
-#panel h1{font-size:24px;letter-spacing:.08em;margin:0 0 8px}
-#panel p{color:#c4d0c5;font-size:13px;line-height:1.7;margin:10px 0 20px}
-#play{border:0;border-radius:999px;padding:13px 30px;background:#b6d2a0;color:#142015;font-size:15px;font-weight:800}
-#small{font-size:11px;color:#9ba99d;margin-top:14px}
-@media(pointer:coarse){#controls{display:block}#hint{display:none}#footer{display:none}}
+:root{color-scheme:dark;--glass:rgba(9,18,16,.76);--line:rgba(220,240,226,.18);--text:#edf5ec;--muted:#b3c2b5}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b18;color:var(--text);font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN",sans-serif;touch-action:none}
+#renderCanvas{width:100%;height:100%;display:block;outline:none}
+#hud{position:fixed;inset:0;pointer-events:none}
+.panel{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(10px);border-radius:12px;box-shadow:0 8px 28px #0005}
+#top{position:absolute;top:env(safe-area-inset-top,10px);left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+#status{padding:10px 12px;min-width:180px}#biome{font-weight:750;letter-spacing:.12em;font-size:12px;color:#d6e6d6}#clock{font-size:12px;color:var(--muted);margin-top:3px}
+.bars{display:grid;grid-template-columns:44px 1fr;gap:5px 8px;align-items:center;margin-top:8px;font-size:11px;color:#d9e5d9}
+.track{height:6px;background:#ffffff24;border-radius:10px;overflow:hidden}.fill{height:100%;width:100%;border-radius:10px;transition:width .2s}
+#hp{background:#d76c62}#food{background:#d8a95b}#water{background:#64b7d0}#temp{background:#8bb8e8}
+#inventory{padding:9px 11px;font-size:12px;line-height:1.7;min-width:125px;text-align:right}
+#hint{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);font-size:13px;text-shadow:0 2px 5px #000;white-space:nowrap;color:#fff}
+#cross{position:absolute;left:50%;top:50%;width:5px;height:5px;border:1px solid #fff9;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 6px #000}
+#bottom{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);left:12px;right:12px;display:flex;justify-content:space-between;align-items:end}
+#objective{padding:9px 12px;font-size:12px;max-width:58%;color:#e2ece2}
+#actions{display:flex;gap:8px;pointer-events:auto}
+.action{border:1px solid #ffffff40;background:rgba(12,24,20,.82);color:white;border-radius:50%;width:58px;height:58px;font-weight:700;font-size:11px;box-shadow:0 4px 15px #0005}
+.action:active{background:#557b61}
+#mobileMove{position:absolute;left:20px;bottom:105px;width:112px;height:112px;border-radius:50%;border:1px solid #ffffff35;background:#ffffff0d;pointer-events:auto;display:none}
+#stick{position:absolute;left:34px;top:34px;width:44px;height:44px;border-radius:50%;background:#dbe9dd55;border:1px solid #fff8}
+#mobileLook{position:absolute;right:0;top:18%;width:48%;height:55%;pointer-events:auto;display:none}
+#modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(#07110dbb,#07110de8);z-index:5;padding:20px}
+#card{max-width:520px;width:100%;padding:26px;background:rgba(13,26,21,.94);border:1px solid #ffffff28;border-radius:18px;box-shadow:0 25px 80px #0009}
+h1{font-size:clamp(28px,7vw,44px);letter-spacing:.12em;margin:0 0 8px}#subtitle{color:#b7c9b9;font-size:13px;line-height:1.7}
+#start{margin-top:20px;padding:14px 22px;border:0;border-radius:10px;background:#a7c69d;color:#102017;font-weight:800;font-size:15px;width:100%}
+#recipe{margin-top:15px;font-size:12px;color:#b9c9bc;line-height:1.8}
+#toast{position:absolute;top:24%;left:50%;transform:translateX(-50%);background:#0b1713e8;border:1px solid #ffffff30;border-radius:20px;padding:8px 14px;font-size:12px;opacity:0;transition:opacity .2s}
+@media(pointer:coarse){#mobileMove,#mobileLook{display:block}#actions .action{width:52px;height:52px}}
 </style>
 </head>
 <body>
-<canvas id="renderCanvas" aria-label="一人称サバイバルゲーム"></canvas>
+<canvas id="renderCanvas"></canvas>
 <div id="hud">
-  <div id="topline"><span class="pill">OWSISAKU / WILDERNESS</span><span class="pill" id="fps">-- FPS</span></div>
-  <div id="crosshair"></div><div id="hint">WASD 移動 · マウス 視点 · Space ジャンプ · Esc ポインター解除</div>
-  <div id="controls"><div id="stickZone"><div id="stickBase"></div><div id="stickKnob"></div></div><div id="lookZone"></div><button id="jump">JUMP</button></div>
-  <div id="footer">FOREST REGION · PROTOTYPE 01</div>
+ <div id="top">
+  <div id="status" class="panel"><div id="biome">GREEN PLAINS</div><div id="clock">DAY 1 · 08:00</div>
+   <div class="bars">
+    <span>体力</span><div class="track"><div id="hp" class="fill"></div></div>
+    <span>空腹</span><div class="track"><div id="food" class="fill"></div></div>
+    <span>水分</span><div class="track"><div id="water" class="fill"></div></div>
+    <span>体温</span><div class="track"><div id="temp" class="fill"></div></div>
+   </div>
+  </div>
+  <div id="inventory" class="panel">木材 <b id="wood">0</b><br>石材 <b id="stone">0</b><br>食料 <b id="berry">0</b></div>
+ </div>
+ <div id="cross"></div><div id="hint"></div><div id="toast"></div>
+ <div id="mobileMove"><div id="stick"></div></div><div id="mobileLook"></div>
+ <div id="bottom"><div id="objective" class="panel">目標：木材8・石材5を集めて焚き火を作る</div>
+  <div id="actions"><button class="action" id="use">採取<br>USE</button><button class="action" id="craft">焚き火<br>CRAFT</button></div>
+ </div>
 </div>
-<div id="start"><div id="panel"><h1>WILDERNESS</h1><p>静かな森林地帯を歩く、一人称サバイバルの最初の試作です。<br>地形・森林・湖・太陽光を確認できます。</p><button id="play">探索を開始</button><div id="small">PC：WASD / マウス / Space　スマホ：左スティック / 右側スワイプ / JUMP</div></div></div>
-<script src="https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js"></script>
+<div id="modal"><div id="card"><h1>WILDLANDS</h1><div style="color:#a9c9a8;font-size:11px;letter-spacing:.24em;margin-bottom:16px">A SMALL WORLD, A LONG SURVIVAL</div>
+ <div id="subtitle">雪原・砂漠・平原・山岳がつながるシームレスな世界。資源を集め、焚き火を作り、夜を越えよう。<br><br>PC：WASD移動 / マウス視点 / E採取 / Cクラフト / Shift走る<br>スマホ：左スティック移動 / 右側スワイプ視点 / USE・CRAFTボタン</div>
+ <div id="recipe">焚き火：木材 8 ＋ 石材 5<br>ベリー：採取して空腹を回復。水辺では水分が回復する。</div>
+ <button id="start">サバイバル開始</button></div></div>
+<script src="https://cdn.babylonjs.com/babylon.js"></script>
 <script>
-(() => {
+(()=> {
 'use strict';
 const canvas=document.getElementById('renderCanvas');
-const fpsEl=document.getElementById('fps');
-const start=document.getElementById('start');
-const play=document.getElementById('play');
-const isTouch=matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
-const engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:!isTouch,powerPreference:'high-performance'},false);
-engine.setHardwareScalingLevel(isTouch?1.35:1);
-const scene=new BABYLON.Scene(engine);
-scene.clearColor=new BABYLON.Color4(.66,.78,.86,1);
-scene.collisionsEnabled=true;
-scene.gravity=new BABYLON.Vector3(0,-22,0);
-scene.skipPointerMovePicking=true;
-
-const camera=new BABYLON.UniversalCamera('playerCamera',new BABYLON.Vector3(0,5,0),scene);
-camera.minZ=.08;camera.fov=1.05;camera.inertia=.72;camera.angularSensibility=2600;
-camera.checkCollisions=true;camera.applyGravity=true;camera.ellipsoid=new BABYLON.Vector3(.42,.9,.42);
-camera.speed=0;camera.keysUp=[87,38];camera.keysDown=[83,40];camera.keysLeft=[65,37];camera.keysRight=[68,39];
-scene.activeCamera=camera;
-
-const sun=new BABYLON.DirectionalLight('sun',new BABYLON.Vector3(-.45,-1,.28),scene);
-sun.position=new BABYLON.Vector3(80,120,-60);sun.intensity=1.35;
-sun.diffuse=new BABYLON.Color3(1,.91,.76);
-const hemi=new BABYLON.HemisphericLight('skyFill',new BABYLON.Vector3(0,1,0),scene);
-hemi.intensity=.62;hemi.diffuse=new BABYLON.Color3(.77,.86,1);hemi.groundColor=new BABYLON.Color3(.25,.29,.22);
-
-const shadow=new BABYLON.ShadowGenerator(isTouch?1024:2048,sun);
-shadow.useBlurExponentialShadowMap=true;shadow.blurKernel=16;shadow.bias=.0005;shadow.normalBias=.025;
-shadow.setDarkness(.28);
-
-const groundMat=new BABYLON.StandardMaterial('earth',scene);
-groundMat.diffuseColor=new BABYLON.Color3(.29,.34,.23);
-groundMat.specularColor=new BABYLON.Color3(.04,.04,.04);
-const terrainSize=900, subdivisions=150;
-const ground=BABYLON.MeshBuilder.CreateGround('terrain',{width:terrainSize,height:terrainSize,subdivisions,updatable:true},scene);
-const pos=ground.getVerticesData(BABYLON.VertexBuffer.PositionKind);
-function heightAt(x,z){
-  const hills= Math.sin(x*.012)*2.7 + Math.cos(z*.010)*3.1 + Math.sin((x+z)*.018)*1.25;
-  const ridge=Math.max(0,Math.sin((x*.7-z)*.004))*2.2;
-  const lakeBasin=Math.max(0,1-Math.sqrt((x-28)**2+(z-18)**2)/46);
-  return hills+ridge-lakeBasin*3.8;
+if(!window.BABYLON){document.getElementById('subtitle').textContent='3Dエンジンの読み込みに失敗しました。通信環境を確認して再読み込みしてください。';return;}
+const B= BABYLON, engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:false,adaptToDeviceRatio:true});
+engine.setHardwareScalingLevel(Math.min(1.35,Math.max(1,window.devicePixelRatio||1)));
+const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.57,.72,.79,1);scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=.0019;scene.fogColor=new B.Color3(.57,.69,.68);
+const camera=new B.UniversalCamera('player',new B.Vector3(0,2,0),scene);camera.minZ=.08;camera.fov=1.12;camera.inertia=0;camera.angularSensibility=2600;camera.speed=0;camera.keysUp=[87,38];camera.keysDown=[83,40];camera.keysLeft=[65,37];camera.keysRight=[68,39];camera.attachControl(canvas,true);camera.rotationQuaternion=null;
+const hemi=new B.HemisphericLight('sky',new B.Vector3(0,1,0),scene);hemi.intensity=.78;hemi.groundColor=new B.Color3(.24,.28,.23);
+const sun=new B.DirectionalLight('sun',new B.Vector3(-.45,-1,.28),scene);sun.position=new B.Vector3(100,130,-80);sun.intensity=1.15;
+const shadow=new B.ShadowGenerator(1024,sun);shadow.useBlurExponentialShadowMap=true;shadow.blurKernel=12;
+const mat=(name,color,rough=.9)=>{let m=new B.StandardMaterial(name,scene);m.diffuseColor=B.Color3.FromHexString(color);m.specularColor=new B.Color3(.08,.08,.08);m.roughness=rough;return m;};
+const mats={grass:mat('grass','#657b4a'),darkGrass:mat('dark grass','#425d38'),sand:mat('sand','#b69a65'),snow:mat('snow','#d9e1e0'),rock:mat('rock','#777b78'),bark:mat('bark','#4c3829'),leaf:mat('leaf','#294b32'),leaf2:mat('leaf2','#456744'),pine:mat('pine','#243e35'),water:mat('water','#397d8a',.3),wood:mat('wood','#765136'),stone:mat('stone','#777d7b'),berry:mat('berry','#a34f55')};
+mats.water.alpha=.78;
+const groundSize=520, seg=128;
+function smooth(a,b,x){let t=B.Scalar.Clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);}
+function heightAt(x,z){let hills=Math.sin(x*.018)*5+Math.cos(z*.021)*4+Math.sin((x+z)*.012)*7;let ridge=Math.max(0,Math.sin((x-100)*.012))*Math.max(0,Math.cos(z*.009))*25;let mountain=Math.max(0,1-Math.abs(x-155)/100)*Math.max(0,1-Math.abs(z+25)/160)*65;let dunes=Math.sin(x*.06+z*.025)*1.5;return hills+ridge+mountain+dunes;}
+function biomeAt(x,z){let desert=smooth(105,185,x),snow=smooth(90,170,-x+z*.16),mount=Math.max(smooth(65,140,x)*smooth(-15,60, heightAt(x,z)),0);if(snow>.52)return '雪原';if(desert>.55&&x>100)return '砂漠';if(heightAt(x,z)>37&&x>45)return '山岳';return '平原';}
+function groundMaterial(x,z){let b=biomeAt(x,z);return b==='雪原'?mats.snow:b==='砂漠'?mats.sand:b==='山岳'?mats.rock:mats.grass;}
+const ground=B.MeshBuilder.CreateGround('terrain',{width:groundSize,height:groundSize, subdivisions:seg,updatable:true},scene);
+const pos=ground.getVerticesData(B.VertexBuffer.PositionKind), indices=ground.getIndices();
+for(let i=0;i<pos.length;i+=3){let x=pos[i],z=pos[i+2];pos[i+1]=heightAt(x,z);}
+ground.updateVerticesData(B.VertexBuffer.PositionKind,pos);ground.convertToFlatShadedMesh();ground.receiveShadows=true;
+let gmat=new B.StandardMaterial('terrain blend',scene);gmat.diffuseColor=new B.Color3(.55,.62,.47);gmat.specularColor=new B.Color3(.03,.03,.03);ground.material=gmat;
+// Biome patches add visual variation as terrain-colored scatter meshes over the continuous height field.
+function createTree(x,z,kind){let y=heightAt(x,z);let root=new B.TransformNode('tree',scene);root.position.set(x,y,z);
+ let h=kind==='pine'?B.Scalar.RandomRange(8,15):B.Scalar.RandomRange(6,11);
+ let trunk=B.MeshBuilder.CreateCylinder('trunk',{height:h*.48,diameterTop:.28,diameterBottom:.62,tessellation:7},scene);trunk.position.y=h*.24;trunk.material=mats.bark;trunk.parent=root;shadow.addShadowCaster(trunk);
+ if(kind==='pine'){for(let j=0;j<3;j++){let c=B.MeshBuilder.CreateCylinder('pine crown',{height:h*.42,diameterTop:0,diameterBottom:h*(.43-j*.07),tessellation:7},scene);c.position.y=h*(.38+j*.19);c.material=mats.pine;c.parent=root;shadow.addShadowCaster(c);}}
+ else {let crown=B.MeshBuilder.CreateSphere('canopy',{diameter:1,segments:7},scene);crown.scaling.set(h*.37,h*.34,h*.37);crown.position.y=h*.68;crown.material=Math.random()>.5?mats.leaf:mats.leaf2;crown.parent=root;shadow.addShadowCaster(crown);
+ for(let k=0;k<3;k++){let c=B.MeshBuilder.CreateSphere('leaf cluster',{diameter:1,segments:6},scene);c.scaling.set(h*.23,h*.22,h*.23);c.position.set((Math.random()-.5)*h*.35,h*.6+Math.random()*h*.3,(Math.random()-.5)*h*.35);c.material=crown.material;c.parent=root;}}
+ root.metadata={kind:'tree',resource:'wood',amount:2};return root;
 }
-for(let i=0;i<pos.length;i+=3){pos[i+1]=heightAt(pos[i],pos[i+2]);}
-ground.updateVerticesData(BABYLON.VertexBuffer.PositionKind,pos);
-const indices=ground.getIndices();
-const normals=[];BABYLON.VertexData.ComputeNormals(pos,indices,normals);
-ground.setVerticesData(BABYLON.VertexBuffer.NormalKind,normals);
-ground.material=groundMat;ground.checkCollisions=true;ground.receiveShadows=true;
-
-const waterMat=new BABYLON.StandardMaterial('lakeWater',scene);
-waterMat.diffuseColor=new BABYLON.Color3(.12,.32,.39);waterMat.emissiveColor=new BABYLON.Color3(.025,.075,.09);
-waterMat.alpha=.82;waterMat.specularColor=new BABYLON.Color3(.8,.9,1);waterMat.specularPower=96;
-const lake=BABYLON.MeshBuilder.CreateCylinder('lake',{diameter:65,height:.22,tessellation:96},scene);
-lake.position.set(28,heightAt(28,18)-1.8,18);lake.scaling.z=.78;lake.material=waterMat;lake.receiveShadows=true;
-
-const trunkMat=new BABYLON.StandardMaterial('bark',scene);trunkMat.diffuseColor=new BABYLON.Color3(.19,.13,.085);
-const leafMats=[];
-for(const c of [[.13,.25,.13],[.18,.31,.16],[.22,.34,.19],[.12,.22,.18]]){
- const m=new BABYLON.StandardMaterial('foliage'+leafMats.length,scene);m.diffuseColor=new BABYLON.Color3(...c);m.specularColor=new BABYLON.Color3(.025,.03,.02);leafMats.push(m);
+const resources=[];
+function createRock(x,z,size=1){let y=heightAt(x,z);let r=B.MeshBuilder.CreatePolyhedron('boulder',{type:1,size:size*1.8},scene);r.position.set(x,y+size*.5,z);r.scaling.set(1.3,.8,1);r.rotation.y=Math.random()*6;r.material=mats.rock;shadow.addShadowCaster(r);r.metadata={kind:'rock',resource:'stone',amount:2};resources.push(r);return r;}
+function createBush(x,z){let y=heightAt(x,z);let b=B.MeshBuilder.CreateSphere('berry bush',{diameter:1,segments:6},scene);b.scaling.set(1.2,.65,1);b.position.set(x,y+.55,z);b.material=mats.darkGrass;b.metadata={kind:'berry',resource:'berry',amount:2};resources.push(b);for(let i=0;i<4;i++){let f=B.MeshBuilder.CreateSphere('berry',{diameter:.12,segments:5},scene);f.position.set(x+(Math.random()-.5)*.8,y+.6+Math.random()*.25,z+(Math.random()-.5)*.8);f.material=mats.berry;f.parent=b;}return b;}
+function near(x,z,cx,cz,r){return Math.hypot(x-cx,z-cz)<r;}
+for(let i=0;i<220;i++){let x=(Math.random()-.5)*440,z=(Math.random()-.5)*440;if(Math.abs(x)<18&&Math.abs(z)<18)continue;let b=biomeAt(x,z);if(b==='砂漠'||b==='雪原'||b==='山岳')continue;if(Math.random()<.72)createTree(x,z,'broad');}
+for(let i=0;i<180;i++){let x=(Math.random()-.5)*440,z=(Math.random()-.5)*440,b=biomeAt(x,z);if(b==='雪原'&&Math.random()<.72)createTree(x,z,'pine');else if(b==='砂漠'&&Math.random()<.28)createRock(x,z,1.3);else if(b==='山岳'&&Math.random()<.8)createRock(x,z,B.Scalar.RandomRange(1,2.5));else if(b==='平原'&&Math.random()<.3)createBush(x,z);}
+for(let i=0;i<80;i++){let x=(Math.random()-.5)*390,z=(Math.random()-.5)*390;if(biomeAt(x,z)==='平原'&&Math.random()<.7)createBush(x,z);}
+// lake, inset into a low basin
+const lake=B.MeshBuilder.CreateCylinder('lake',{diameter:74,height:.25,tessellation:64},scene);lake.position.set(-55,2,-55);lake.material=mats.water;
+const shore=B.MeshBuilder.CreateTorus('shore',{diameter:77,thickness:1.4,tessellation:64},scene);shore.position.set(-55,2,-55);shore.material=mats.sand;
+for(let i=0;i<38;i++){let a=Math.random()*Math.PI*2,r=42+Math.random()*7,x=-55+Math.cos(a)*r,z=-55+Math.sin(a)*r;createRock(x,z,.7+Math.random()*.8);}
+// player collision and world movement
+camera.position.set(0,heightAt(0,0)+1.7,0);camera.ellipsoid=new B.Vector3(.45,.85,.45);camera.checkCollisions=false;
+let inventory={wood:0,stone:0,berry:0},hp=100,hunger=100,thirst=100,temp=100,day=1,time=8,fire=null,gameStarted=false;
+let toastTimer=0;function toast(s){let el=document.getElementById('toast');el.textContent=s;el.style.opacity=1;toastTimer=2.1;}
+function updateUI(){for(let [id,v] of [['hp',hp],['food',hunger],['water',thirst],['temp',temp]])document.getElementById(id).style.width=Math.max(0,v)+'%';for(let k of Object.keys(inventory))document.getElementById(k).textContent=inventory[k];document.getElementById('clock').textContent=`DAY ${day} · ${String(Math.floor(time)).padStart(2,'0')}:${String(Math.floor((time%1)*60)).padStart(2,'0')}`;document.getElementById('biome').textContent=biomeAt(camera.position.x,camera.position.z).toUpperCase();}
+function targetResource(){let ray=camera.getForwardRay(4.2);let hits=scene.pickWithRay(ray,m=>m.metadata&&(m.metadata.kind==='tree'||m.metadata.kind==='rock'||m.metadata.kind==='berry'));return hits&&hits.hit?hits.pickedMesh:null;}
+function gather(){let m=targetResource();if(!m){toast('採取できるものが近くにない');return;}let kind=m.metadata.kind;if(kind==='tree'){inventory.wood+=2;toast('木材 +2');let root=m.parent&&m.parent.name==='tree'?m.parent:m;root.getChildMeshes().forEach(x=>x.dispose());root.dispose();}else{inventory[m.metadata.resource]+=m.metadata.amount;toast((kind==='rock'?'石材':'食料')+' +'+m.metadata.amount);m.dispose();}updateUI();}
+function craft(){if(fire){toast('焚き火はすでに設置済み');return;}if(inventory.wood<8||inventory.stone<5){toast('材料不足：木材8・石材5が必要');return;}inventory.wood-=8;inventory.stone-=5;let p=camera.position.add(camera.getDirection(B.Axis.Z).scale(3));p.y=heightAt(p.x,p.z);fire=B.MeshBuilder.CreateCylinder('campfire',{diameter:1.3,height:.45,tessellation:8},scene);fire.position.set(p.x,p.y+.22,p.z);fire.material=mats.wood;let light=new B.PointLight('campfire light',new B.Vector3(p.x,p.y+1.2,p.z),scene);light.diffuse=new B.Color3(1,.42,.13);light.intensity=1.8;light.range=17;fire.metadata={light};let flame=B.MeshBuilder.CreateSphere('flame',{diameter:.7,segments:7},scene);flame.scaling.y=1.7;flame.position.set(p.x,p.y+.8,p.z);let fm=mat('flame','#ff9a37');fm.emissiveColor=new B.Color3(1,.23,.03);flame.material=fm;fire.metadata.flame=flame;toast('焚き火を設置した！近くで体温が回復する');updateUI();}
+document.getElementById('use').onclick=gather;document.getElementById('craft').onclick=craft;
+const keys={};window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')gather();if(e.code==='KeyC')craft();if(e.code==='Space')e.preventDefault();});window.addEventListener('keyup',e=>keys[e.code]=false);
+let joy={x:0,y:0},joyActive=false,lastTouch=null;const pad=document.getElementById('mobileMove'),stick=document.getElementById('stick'),look=document.getElementById('mobileLook');
+function joyMove(e){let r=pad.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),s=Math.min(1,48/(len||1));joy.x=dx*s/48;joy.y=dy*s/48;stick.style.transform=`translate(${joy.x*32}px,${joy.y*32}px)`;}
+pad.addEventListener('pointerdown',e=>{joyActive=true;pad.setPointerCapture(e.pointerId);joyMove(e);});pad.addEventListener('pointermove',e=>{if(joyActive)joyMove(e);});pad.addEventListener('pointerup',()=>{joyActive=false;joy={x:0,y:0};stick.style.transform='';});pad.addEventListener('pointercancel',()=>{joyActive=false;joy={x:0,y:0};});
+let lookPointer=null;look.addEventListener('pointerdown',e=>{lookPointer={x:e.clientX,y:e.clientY,id:e.pointerId};look.setPointerCapture(e.pointerId);});look.addEventListener('pointermove',e=>{if(!lookPointer||e.pointerId!==lookPointer.id)return;let dx=e.clientX-lookPointer.x,dy=e.clientY-lookPointer.y;camera.rotation.y+=dx*.005;camera.rotation.x=B.Scalar.Clamp(camera.rotation.x+dy*.004,-1.35,1.35);lookPointer.x=e.clientX;lookPointer.y=e.clientY;});look.addEventListener('pointerup',()=>lookPointer=null);look.addEventListener('pointercancel',()=>lookPointer=null);
+canvas.addEventListener('click',()=>{if(gameStarted&&matchMedia('(pointer:fine)').matches)canvas.requestPointerLock?.();});document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas){camera.rotation.y+=e.movementX*.002;camera.rotation.x=B.Scalar.Clamp(camera.rotation.x+e.movementY*.002,-1.35,1.35);}});
+let velocityY=0,last=performance.now(),elapsed=0;
+function update(dt){if(!gameStarted)return;let forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy.y;let side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x;let dir=new B.Vector3(side,0,forward);if(dir.length()>1)dir.normalize();let speed=(keys.ShiftLeft?7.2:4.2);let yaw=camera.rotation.y;let move=new B.Vector3(dir.x*Math.cos(yaw)+dir.z*Math.sin(yaw),0,-dir.x*Math.sin(yaw)+dir.z*Math.cos(yaw));let nx=camera.position.x+move.x*speed*dt,nz=camera.position.z+move.z*speed*dt;nx=B.Scalar.Clamp(nx,-245,245);nz=B.Scalar.Clamp(nz,-245,245);camera.position.x=nx;camera.position.z=nz;
+ let groundY=heightAt(nx,nz)+1.7;camera.position.y+=(groundY-camera.position.y)*Math.min(1,dt*9);
+ time+=dt*.16;if(time>=24){time-=24;day++;}
+ hunger=Math.max(0,hunger-dt*.22);thirst=Math.max(0,thirst-dt*.34);let b=biomeAt(nx,nz);let targetTemp=b==='雪原'?30:b==='砂漠'?58:85;if(fire&&B.Vector3.Distance(camera.position,fire.position)<12)targetTemp=100;temp+=(targetTemp-temp)*dt*.13;
+ if(hunger===0||thirst===0||temp<18)hp=Math.max(0,hp-dt*(hunger===0||thirst===0?1.4:.9));else if(fire&&B.Vector3.Distance(camera.position,fire.position)<8)hp=Math.min(100,hp+dt*.6);
+ if(b==='平原'&&Math.hypot(nx+55,nz+55)<42)thirst=Math.min(100,thirst+dt*2.8);
+ if(fire&&fire.metadata.flame){let f=fire.metadata.flame;f.scaling.y=1.5+Math.sin(elapsed*8)*.3;fire.metadata.light.intensity=1.5+Math.random()*.35;}
+ if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)document.getElementById('toast').style.opacity=0;}
+ if(hp<=0){gameStarted=false;document.getElementById('modal').style.display='flex';document.getElementById('card').innerHTML='<h1>YOU DIED</h1><div id="subtitle">荒野でのサバイバルはここで終わった。資源を集め、環境に備えて再挑戦しよう。</div><button id="start">もう一度挑戦</button>';document.getElementById('start').onclick=()=>location.reload();}
+ updateUI();
 }
-const rockMat=new BABYLON.StandardMaterial('rock',scene);rockMat.diffuseColor=new BABYLON.Color3(.34,.36,.34);
-const trunkSource=BABYLON.MeshBuilder.CreateCylinder('trunkSource',{height:1,diameterTop:.16,diameterBottom:.34,tessellation:7},scene);
-trunkSource.material=trunkMat;trunkSource.isVisible=false;
-const crownSource=BABYLON.MeshBuilder.CreateSphere('crownSource',{diameter:1,segments:5},scene);
-crownSource.isVisible=false;
-const rockSource=BABYLON.MeshBuilder.CreatePolyhedron('rockSource',{type:1,size:1},scene);rockSource.material=rockMat;rockSource.isVisible=false;
-const rand=(n)=>{let x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
-const treeCount=isTouch?260:520;
-for(let i=0;i<treeCount;i++){
- let x=(rand(i+1)-.5)*760,z=(rand(i+1001)-.5)*760;
- if(Math.hypot(x-28,z-18)<48)continue;
- const y=heightAt(x,z);
- const h=4.8+rand(i+201)*5.5;
- const trunk=trunkSource.createInstance('trunk'+i);
- trunk.position.set(x,y+h*.34,z);trunk.scaling.set(.75+rand(i+301)*.5,h,.75+rand(i+401)*.5);
- const crown=crownSource.createInstance('crown'+i);
- crown.position.set(x,y+h*.78,z);const r=2.3+rand(i+501)*2.3;
- crown.scaling.set(r*(.85+rand(i+601)*.25),r*1.25,r);
- crown.material=leafMats[Math.floor(rand(i+701)*leafMats.length)];
- shadow.addShadowCaster(trunk);shadow.addShadowCaster(crown);
-}
-const rockCount=isTouch?50:100;
-for(let i=0;i<rockCount;i++){
- const x=(rand(i+2200)-.5)*700,z=(rand(i+3300)-.5)*700;
- if(Math.hypot(x-28,z-18)<42)continue;
- const r=.7+rand(i+4400)*2.2;
- const rock=rockSource.createInstance('rock'+i);
- rock.position.set(x,heightAt(x,z)+r*.25,z);
- rock.scaling.set(r*(.8+rand(i+5500)),r*.55,r*(.7+rand(i+6600)));
- rock.rotation.set(rand(i+7700),rand(i+8800)*Math.PI,rand(i+9900));
- shadow.addShadowCaster(rock);
-}
-
-const sky=BABYLON.MeshBuilder.CreateSphere('sky',{diameter:1800,segments:16},scene);
-const skyMat=new BABYLON.StandardMaterial('skyMat',scene);skyMat.backFaceCulling=false;
-skyMat.emissiveColor=new BABYLON.Color3(.42,.58,.72);skyMat.disableLighting=true;sky.material=skyMat;sky.isPickable=false;
-const sunDisc=BABYLON.MeshBuilder.CreateSphere('sunDisc',{diameter:15,segments:16},scene);
-const sunMat=new BABYLON.StandardMaterial('sunMat',scene);sunMat.emissiveColor=new BABYLON.Color3(1,.82,.56);sunMat.disableLighting=true;sunDisc.material=sunMat;
-sunDisc.position.set(-220,180,140);sunDisc.isPickable=false;
-
-const player={vy:0,onGround:false};
-camera.position.set(0,heightAt(0,0)+2.2,0);
-camera.rotation.set(0,0,0);
-camera.speed=0;
-const keys={};
-window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();jump();}});
-window.addEventListener('keyup',e=>keys[e.code]=false);
-function jump(){if(player.onGround){player.vy=8.8;player.onGround=false;}}
-let mobileMove={x:0,y:0};
-const stickZone=document.getElementById('stickZone'),knob=document.getElementById('stickKnob');
-let stickId=null,stickCenter=null;
-stickZone.addEventListener('pointerdown',e=>{stickId=e.pointerId;stickZone.setPointerCapture(stickId);const r=stickZone.getBoundingClientRect();stickCenter={x:r.left+r.width/2,y:r.top+r.height/2};updateStick(e);});
-stickZone.addEventListener('pointermove',e=>{if(e.pointerId===stickId)updateStick(e);});
-function updateStick(e){const dx=e.clientX-stickCenter.x,dy=e.clientY-stickCenter.y,len=Math.hypot(dx,dy),max=48,k=Math.min(1,max/(len||1));mobileMove={x:dx*k/max,y:dy*k/max};knob.style.left=`calc(50% + ${dx*k}px)`;knob.style.top=`calc(50% + ${dy*k}px)`;}
-function releaseStick(e){if(e.pointerId===stickId){stickId=null;mobileMove={x:0,y:0};knob.style.left='50%';knob.style.top='50%';}}
-stickZone.addEventListener('pointerup',releaseStick);stickZone.addEventListener('pointercancel',releaseStick);
-const lookZone=document.getElementById('lookZone');let lookId=null,lastLook=null;
-lookZone.addEventListener('pointerdown',e=>{lookId=e.pointerId;lastLook={x:e.clientX,y:e.clientY};lookZone.setPointerCapture(lookId);});
-lookZone.addEventListener('pointermove',e=>{if(e.pointerId!==lookId)return;const dx=e.clientX-lastLook.x,dy=e.clientY-lastLook.y;lastLook={x:e.clientX,y:e.clientY};camera.rotation.y+=dx*.0042;camera.rotation.x=Math.max(-1.35,Math.min(1.35,camera.rotation.x+dy*.0035));});
-function releaseLook(e){if(e.pointerId===lookId)lookId=null;}
-lookZone.addEventListener('pointerup',releaseLook);lookZone.addEventListener('pointercancel',releaseLook);
-document.getElementById('jump').addEventListener('pointerdown',e=>{e.preventDefault();jump();});
-if(!isTouch){canvas.addEventListener('click',()=>{if(start.style.display==='none')canvas.requestPointerLock?.();});document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas){camera.rotation.y+=e.movementX*.0022;camera.rotation.x=Math.max(-1.35,Math.min(1.35,camera.rotation.x+e.movementY*.0022));}});}
-play.addEventListener('click',()=>{start.style.display='none';if(!isTouch)canvas.requestPointerLock?.();});
-function groundY(x,z){return heightAt(x,z)+1.85;}
-let frame=0,lastFps=performance.now(),fpsFrames=0;
-engine.runRenderLoop(()=>{
- const dt=Math.min(engine.getDeltaTime()/1000,.04);
- frame++;fpsFrames++;
- if(performance.now()-lastFps>500){fpsEl.textContent=Math.round(fpsFrames*1000/(performance.now()-lastFps))+' FPS';fpsFrames=0;lastFps=performance.now();}
- if(start.style.display==='none'){
-  let forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-mobileMove.y;
-  let strafe=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+mobileMove.x;
-  const mag=Math.hypot(forward,strafe);if(mag>1){forward/=mag;strafe/=mag;}
-  const speed=keys.ShiftLeft?9:5.3;
-  const yaw=camera.rotation.y;
-  const dx=(Math.sin(yaw)*forward+Math.cos(yaw)*strafe)*speed*dt;
-  const dz=(Math.cos(yaw)*forward-Math.sin(yaw)*strafe)*speed*dt;
-  const nextX=camera.position.x+dx,nextZ=camera.position.z+dz;
-  if(Math.abs(nextX)<430&&Math.abs(nextZ)<430){camera.position.x=nextX;camera.position.z=nextZ;}
-  player.vy-=22*dt;
-  camera.position.y+=player.vy*dt;
-  const floor=groundY(camera.position.x,camera.position.z);
-  if(camera.position.y<=floor){camera.position.y=floor;player.vy=0;player.onGround=true;}else player.onGround=false;
-  camera.position.y=Math.min(camera.position.y,130);
-  sky.position.copyFrom(camera.position);
-  sunDisc.position.copyFrom(camera.position.add(new BABYLON.Vector3(-220,180,140)));
-  lake.position.y=heightAt(28,18)-1.8+Math.sin(performance.now()*.0007)*.035;
- }
- scene.render();
-});
+function updateHint(){let m=targetResource(),hint=document.getElementById('hint');hint.textContent=m?(m.metadata.kind==='tree'?'E / USE：木材を採取':m.metadata.kind==='rock'?'E / USE：石材を採取':'E / USE：ベリーを採取'):'';}
+document.getElementById('start').onclick=()=>{document.getElementById('modal').style.display='none';gameStarted=true;last=performance.now();};
+engine.runRenderLoop(()=>{let now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;elapsed+=dt;update(dt);if(gameStarted)updateHint();let daylight=Math.max(.08,Math.sin((time-6)/24*Math.PI*2)*.85+.15);sun.intensity=.12+daylight*1.05;hemi.intensity=.25+daylight*.55;scene.fogDensity=.0016+(1-daylight)*.001;scene.render();});
 window.addEventListener('resize',()=>engine.resize());
 })();
 </script>
-</body>
-</html>
+</body></html>
